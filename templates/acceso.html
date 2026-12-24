@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Configurar acceso' if inicio else 'Iniciar sesión' }}{% endblock %}
+{% block contenido %}
+<div class="acceso">
+  <section class="portada">
+    <div class="marca"><img src="/static/escudo.svg" alt="" width="49" height="53">I.E. Santa Rosa</div>
+    <div><p class="etiqueta">Gestión escolar</p><h1>Mesa de partes</h1><p>Registro y seguimiento de expedientes</p></div>
+    <img class="escuela" src="/static/escuela.svg" alt="">
+  </section>
+  <section class="ingreso">
+    <h2>{{ 'Crear administrador' if inicio else 'Iniciar sesión' }}</h2>
+    <p>{{ 'Configura la primera cuenta para gestionar expedientes y usuarios.' if inicio else 'Ingresa con tu cuenta institucional.' }}</p>
+    <form method="post">
+      {{ token() }}
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      {{ cuenta(inicio) }}
+      <button name="accion" value="{{ 'configurar' if inicio else 'ingresar' }}">{{ 'Crear cuenta y entrar' if inicio else 'Entrar a la bandeja' }} {{ icono('flecha') }}</button>
+    </form>
+    <small>Entorno local · Usa solo datos de prueba</small>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Usuarios{% endblock %}
+{% block contenido %}
+<div class="cabecera"><div><h1>Usuarios</h1><p>Los operadores solo pueden ver y gestionar expedientes de su área.</p></div></div>
+<div class="detalle">
+  <section class="panel caja">
+    <h2>Cuentas de la institución</h2>
+    {% for u in cuentas %}
+    <div class="persona">
+      <div><strong>{{ u.usu_usuario }}</strong><small>{{ u.usu_rol }} · {{ u.area_nombre }}</small></div>
+      {% if u.usu_estatus != 'Activo' %}<span>Inactivo</span>
+      {% elif u.usu_rol == 'Operador' %}
+      <form method="post" data-confirmar="¿Desactivar esta cuenta? Perderá el acceso y tendrás que crear otra cuenta para volver a darle acceso.">
+        {{ token() }}<input type="hidden" name="id" value="{{ u.usu_id }}">
+        <button class="secundario" name="accion" value="desactivar">Desactivar</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  <section class="panel caja">
+    <h2>Nuevo operador</h2>
+    <form method="post">
+      {{ token() }}
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      {{ cuenta(true) }}
+      <label>Área<select name="area" required>{% for id,nombre in areas.items() %}<option value="{{ id }}" {% if request.form.get('area')|int==id %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></label>
+      <button name="accion" value="crear">{{ icono('mas') }} Crear operador</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

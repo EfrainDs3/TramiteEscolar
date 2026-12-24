@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Bandeja de expedientes{% endblock %}
+{% block contenido %}
+<div class="cabecera">
+  <div><h1>Bandeja de expedientes</h1><p>{{ 'Mesa de partes · Todas las áreas' if g.admin else g.usuario.area_nombre }}</p></div>
+  {% if g.admin %}<button id="nuevo">{{ icono('mas') }} Nuevo expediente</button>{% endif %}
+</div>
+<div class="resumen">
+  {% for titulo, simbolo, valor in [('Total', 'carpeta', ''), ('Pendientes', 'reloj', 'Pendiente'), ('En trámite', 'tramite', 'En trámite'), ('Atendidos', 'listo', 'Atendido')] %}
+  <a class="panel indicador tipo{{ loop.index0 }}" href="{{ url_for('index',estado=valor) if valor else '/' }}" {% if estado==valor and not q and not area %}aria-current="true"{% endif %}>
+    <span class="simbolo">{{ icono(simbolo) }}</span>
+    <span>{{ titulo }}<strong>{{ resumen.get(valor,0) if valor else total }}</strong></span>
+  </a>
+  {% endfor %}
+</div>
+<section class="panel bandeja" aria-label="Expedientes">
+  <form class="filtros" role="search" action="/">
+    <label class="busqueda">{{ icono('buscar') }}<input type="search" name="q" value="{{ q }}" maxlength="120" placeholder="Código, asunto o remitente" aria-label="Buscar expedientes"></label>
+    <select name="estado" aria-label="Estado">
+      <option value="">Todos los estados</option>
+      {% for s in estados %}<option {% if estado==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    {% if g.admin %}
+    <select name="area" aria-label="Área actual">
+      <option value="">Todas las áreas</option>
+      {% for id,nombre in areas.items() %}<option value="{{ id }}" {% if id==area %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <button class="secundario">Buscar</button>
+    {% if q or estado or area %}<a href="/" class="limpiar">Limpiar</a>{% endif %}
+  </form>
+  {% if filas %}
+  <table>
+    <thead><tr><th>Expediente</th><th>Asunto y remitente</th><th>Área actual</th><th>Plazo estimado</th><th>Estado</th><th aria-label="Abrir"></th></tr></thead>
+    <tbody>
+      {% for d in filas %}
+      <tr>
+        <td><a href="{{ url_for('expediente',id=d.doc_correlativo) }}">{{ d.documento_id }}</a><small>{{ d.tipodo_descripcion }}</small></td>
+        <td><strong>{{ d.doc_asunto }}</strong><small>{{ d.doc_nombreremitente }}</small></td>
+        <td>{{ d.area_nombre }}</td><td>{{ vencimiento(d) }}</td>
+        <td>{{ estado_doc(d.doc_estatus) }}</td><td>{{ icono('siguiente') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="paginacion">
+    <span>{{ cantidad }} expediente{{ 's' if cantidad!=1 }}{% if paginas>1 %} · Página {{ pagina }} de {{ paginas }}{% endif %}</span>
+    {% if pagina>1 %}<a href="{{ url_for('index', q=q,estado=estado,area=area,pagina=pagina-1) }}">Anterior</a>{% endif %}
+    {% if pagina<paginas %}<a href="{{ url_for('index', q=q,estado=estado,area=area,pagina=pagina+1) }}">Siguiente</a>{% endif %}
+  </div>
+  {% else %}
+  <div class="centro caja">{{ icono('bandeja') }}<h2>{{ 'Sin resultados' if q or estado or area else 'Tu bandeja está vacía' }}</h2>
+    {% if q or estado or area %}<a href="/">Mostrar todos los expedientes</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% if g.admin %}
+<dialog aria-labelledby="titulo" {% if error %}data-abrir{% endif %}>
+  <div class="fila"><h2 id="titulo">Nuevo expediente</h2><button id="cancelar" aria-label="Cerrar" class="secundario">{{ icono('cerrar') }}</button></div>
+  <form method="post">
+    {{ token() }}
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <label>Remitente<input name="nombre" required maxlength="150" autofocus value="{{ request.form.get('nombre','') }}"></label>
+    <div class="grid">
+      <label>DNI (opcional)<input name="dni" pattern="[0-9]{8}" maxlength="8" inputmode="numeric" value="{{ request.form.get('dni','') }}"></label>
+      <label>Tipo de documento<select name="tipo" required>{% for id,nombre in tipos.items() %}<option value="{{ id }}" {% if request.form.get('tipo')|int==id %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></label>
+      <label>Número (opcional)<input name="numero" maxlength="15" value="{{ request.form.get('numero','') }}"></label>
+      <label>Folios<input type="number" name="folios" min="1" max="9999" value="{{ request.form.get('folios','1') }}" required></label>
+    </div>
+    <label>Asunto<textarea name="texto" required maxlength="255" rows="3">{{ request.form.get('texto','') }}</textarea></label>
+    <label>Área de destino<select name="area" required>{% for id,nombre in areas.items() %}<option value="{{ id }}" {% if request.form.get('area')|int==id %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></label>
+    <button>Registrar expediente</button>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

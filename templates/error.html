@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error {{ codigo }}{% endblock %}
+{% block contenido %}
+<section class="panel caja centro">
+  <p class="etiqueta">Error {{ codigo }}</p>
+  <h1>{{ mensaje }}</h1>
+  <a class="boton" href="/">Volver al inicio</a>
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% macro icono(nombre) -%}
+<svg class="icono" aria-hidden="true" focusable="false"><use href="/static/iconos.svg#{{ nombre }}"/></svg>
+{%- endmacro %}
+
+{% macro token() %}<input type="hidden" name="token" value="{{ session.token }}">{% endmacro %}
+
+{% macro estado_doc(valor) %}
+<span class="estado tipo{{ estados.index(valor)+1 }}">{{ valor }}</span>
+{% endmacro %}
+
+{% macro vencimiento(doc) %}
+{% if doc.doc_estatus == 'Atendido' %}<span>Finalizado</span>
+{% elif not doc.vence %}Sin plazo
+{% elif doc.vence < hoy %}<span class="vencido">Vencido · {{ doc.vence|fecha }}</span>
+{% elif doc.vence == hoy %}<strong>Vence hoy</strong>
+{% else %}{{ doc.vence|fecha }}{% endif %}
+{% endmacro %}
+
+{% macro cuenta(nueva) %}
+<label>Usuario<input name="usuario" required autocomplete="username" minlength="3" maxlength="40" autocapitalize="none" value="{{ request.form.get('usuario', '') }}"></label>
+<label>Contraseña<input name="clave" type="password" required maxlength="128" {% if nueva %}minlength="12" autocomplete="new-password" aria-describedby="ayuda"{% else %}autocomplete="current-password"{% endif %}></label>
+{% if nueva %}
+<small id="ayuda">Usa entre 12 y 128 caracteres.</small>
+<label>Confirmar contraseña<input name="confirmacion" type="password" required autocomplete="new-password" minlength="12" maxlength="128"></label>
+{% endif %}
+{% endmacro %}

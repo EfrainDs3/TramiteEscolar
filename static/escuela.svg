@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 190" fill="none" stroke="#6ee0c4" stroke-width="1.6" stroke-linejoin="round">
+<defs>
+  <g id="ala"><path d="M72 166V84h116v82M65 84l16-18h107M70 122h118"/><path id="ventanas" d="M86 96h14v16H86zM115 96h14v16h-14zM144 96h14v16h-14z"/><use href="#ventanas" y="37"/></g>
+  <g id="arbol"><path d="M34 166v-43m-8 5 8 8 9-10"/><path d="M34 146c-43 0-12-55 0-55s43 55 0 55Z"/></g>
+</defs>
+<g opacity=".45"><circle cx="361" cy="71" r="47"/><path d="M32 48h104M66 48a11 11 0 0 1 15-10 19 19 0 0 1 36 10M396 45h86M420 45a13 13 0 0 1 26-3l5 3M10 177h132m21 0h19m130 0h124M138 18q8-5 15 3 6-9 14-7"/></g>
+<use href="#ala"/><use href="#ala" transform="translate(500 0) scale(-1 1)"/><use href="#arbol"/><use href="#arbol" x="432"/>
+<path d="M0 166h500M188 166V78h124v88M175 78l75-47 75 47Z M189 69h122M250 31V3l31 7-31 8 M222 166v-39a28 28 0 1 1 56 0v39M250 99v67m-28-39h56 M188 88h124M200 88v78M300 88v78M213 171h74m-83 6h92m-101 6h110"/>
+<circle cx="250" cy="54" r="10"/><path d="M250 47v7l5 3"/>
+</svg>

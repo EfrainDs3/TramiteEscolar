@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Mesa de partes{% endblock %} · I.E. Santa Rosa</title>
+  <link rel="icon" href="{{ url_for('static', filename='escudo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+{% from 'componentes.html' import icono, token, estado_doc, vencimiento, cuenta with context %}
+{% if g.usuario %}
+<header>
+  <nav class="contenedor">
+    <a class="marca" href="{{ url_for('index') }}"><img src="/static/escudo.svg" alt="" width="41" height="44">Santa Rosa</a>
+    <div class="enlaces">
+      <a href="/" {% if request.endpoint in ('index','expediente') %}aria-current="page"{% endif %}>{{ icono('bandeja') }} Expedientes</a>
+      {% if g.admin %}<a href="/usuarios" {% if request.endpoint == 'acceso.usuarios' %}aria-current="page"{% endif %}>{{ icono('usuarios') }} Usuarios</a>{% endif %}
+    </div>
+    <div class="perfil">
+      <span class="avatar">{{ g.usuario.usu_usuario[:2]|upper }}</span>
+      <span>{{ g.usuario.usu_usuario }}<small>{{ 'Administrador' if g.admin else g.usuario.area_nombre }}</small></span>
+      <form method="post" action="/salir">{{ token() }}<button class="salir" title="Cerrar sesión" aria-label="Cerrar sesión">{{ icono('salir') }}</button></form>
+    </div>
+  </nav>
+</header>
+{% endif %}
+<main class="contenedor">
+  {% for aviso in get_flashed_messages() %}<p class="mensaje" role="status">{{ aviso }}</p>{% endfor %}
+  {% block contenido %}{% endblock %}
+</main>
+</body>
+</html>

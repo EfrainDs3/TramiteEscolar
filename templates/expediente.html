@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Expediente {{ doc.documento_id }}{% endblock %}
+{% block contenido %}
+<div class="fila regreso"><a href="/">{{ icono('volver') }} Volver a la bandeja</a>{{ estado_doc(doc.doc_estatus) }}</div>
+<p class="etiqueta">Expediente {{ doc.documento_id }}</p>
+<h1>{{ doc.doc_asunto }}</h1>
+<p>{{ doc.tipodo_descripcion }} {{ doc.doc_nrodocumento or '' }} · Registrado el {{ doc.doc_fecharegistro|fecha }}</p>
+<div class="detalle">
+  <article class="panel caja">
+    <h2>{{ doc.doc_nombreremitente }}</h2>
+    <p>{{ 'DNI ' + doc.doc_dniremitente if doc.doc_dniremitente else 'Sin DNI' }} · {{ doc.doc_folio }} folio{{ 's' if doc.doc_folio!=1 }}</p>
+    <hr>
+    <h2>Historial de movimientos</h2>
+    <ol>
+      {% for m in historial %}
+      <li>
+        <strong>{{ m.origen }}{% if m.origen!=m.destino %} → {{ m.destino }}{% endif %}</strong>
+        <small>{{ m.mov_fecharegistro|fecha }} · {{ m.mov_fecharegistro[11:16] }} UTC · {{ m.usu_usuario }} · {{ m.mov_estatus }}</small>
+        <p class="nota">{{ m.mov_descripcion }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+  </article>
+  <section class="panel caja">
+    <small>Área actual</small><h2>{{ doc.area_nombre }}</h2>
+    <p>Plazo estimado · {{ vencimiento(doc) }}</p>
+    {% if doc.doc_estatus!='Atendido' and historial %}
+    <hr>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" id="movimiento">
+      {{ token() }}
+      <input type="hidden" name="version" value="{{ historial[0].movimiento_id }}">
+      <label>Acción<select name="accion" id="accion">
+        <option value="derivar">Derivar a otra área</option>
+        <option value="cerrar" {% if request.form.get('accion')=='cerrar' %}selected{% endif %}>Marcar atendido</option>
+      </select></label>
+      <label id="destino">Área de destino<select name="area" required>
+        <option value="">Selecciona un área</option>
+        {% for id,nombre in areas.items() if id!=doc.area_id %}<option value="{{ id }}" {% if request.form.get('area')|int==id %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      </select></label>
+      <label><span id="nota">Nota de derivación</span><textarea rows="4" name="texto" maxlength="255" required>{{ request.form.get('texto','') }}</textarea></label>
+      <p id="aviso" hidden>El expediente se cerrará en el área actual. Esta acción es definitiva.</p>
+      <button>Derivar expediente</button>
+    </form>
+    {% elif doc.doc_estatus=='Atendido' %}
+    <hr><h2>Respuesta final</h2><p class="nota">{{ historial[0].mov_descripcion if historial else 'Sin respuesta registrada' }}</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
