@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Emitir documento{% endblock %}
+{% block contenido %}
+<div class="regreso"><a href="/internos">{{ icono('volver') }} Volver a documentos internos</a></div>
+<h1>Emitir documento</h1>
+<p>Desde {{ g.usuario.area_nombre }} · {{ g.usuario.usu_usuario }}</p>
+<form class="detalle" method="post" data-confirmar="¿Emitir ahora? Se generará un PDF definitivo y un expediente para el área de destino.">
+  {{ token() }}<input type="hidden" name="solicitud" value="{{ solicitud }}">
+  <section class="panel caja">
+    <h2>Contenido</h2>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <label>Tipo de documento<select name="tipo" required>
+      {% for id,nombre in tipos.items() %}<option value="{{ id }}" {% if request.form.get('tipo','4')|int==id %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select></label>
+    <label>Asunto<input name="asunto" maxlength="255" required value="{{ request.form.get('asunto','') }}"></label>
+    <label>Texto del documento<textarea name="cuerpo" rows="13" maxlength="10000" required>{{ request.form.get('cuerpo','') }}</textarea></label>
+  </section>
+  <section class="panel caja">
+    <h2>Distribución</h2>
+    <label>Área destinataria<select name="destino" required>
+      <option value="">Selecciona un área</option>
+      {% for id,nombre in areas.items() %}<option value="{{ id }}" {% if request.form.get('destino')|int==id %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select></label>
+    <fieldset class="copias"><legend>Con copia a</legend>
+      {% for id,nombre in areas.items() %}
+        <label><input type="checkbox" name="copias" value="{{ id }}" {% if id|string in request.form.getlist('copias') %}checked{% endif %}>{{ nombre }}</label>
+      {% endfor %}
+    </fieldset>
+    <p>El destinatario recibirá un expediente. Las áreas en copia solo podrán consultar el documento.</p>
+    <hr><p>Al emitir se asigna un número y se genera el PDF definitivo.</p>
+    <button>Emitir documento {{ icono('flecha') }}</button>
+  </section>
+</form>
+{% endblock %}

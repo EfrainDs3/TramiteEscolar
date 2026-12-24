@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.codigo }}{% endblock %}
+{% block contenido %}
+<div class="fila regreso"><a href="/internos">{{ icono('volver') }} Volver a documentos internos</a></div>
+<p class="etiqueta">{{ doc.tipo }} · {{ doc.codigo }}</p>
+<h1>{{ doc.asunto }}</h1>
+<p>Emitido el {{ doc.creado|fecha }} por {{ doc.autor }}</p>
+<div class="detalle">
+  <article class="panel caja">
+    <h2>{{ doc.origen }} → {{ doc.destino }}</h2>
+    {% if copias %}<p>Con copia a {{ copias|map(attribute='area_nombre')|join(', ') }}</p>{% endif %}
+    <hr><p class="nota">{{ doc.cuerpo }}</p>
+  </article>
+  <aside class="panel caja">
+    <h2>Documento emitido</h2>
+    <a class="boton" href="/internos/{{ doc.id }}/pdf">{{ icono('pdf') }} Descargar PDF</a>
+    {% if g.admin or g.usuario.area_id==doc.actual %}<hr><a href="/{{ doc.doc_correlativo }}/expediente">Ver expediente {{ icono('flecha') }}</a>{% endif %}
+  </aside>
+</div>
+{% endblock %}

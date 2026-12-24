@@ -5,3 +5,7 @@ __pycache__/
 *.db-*
 .env
 instance/
+.secrets/
+*.dump
+*.sqlite*
+backups/

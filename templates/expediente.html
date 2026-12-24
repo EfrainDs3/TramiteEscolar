@@ -5,17 +5,38 @@
 <p class="etiqueta">Expediente {{ doc.documento_id }}</p>
 <h1>{{ doc.doc_asunto }}</h1>
 <p>{{ doc.tipodo_descripcion }} {{ doc.doc_nrodocumento or '' }} · Registrado el {{ doc.doc_fecharegistro|fecha }}</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <div class="detalle">
   <article class="panel caja">
     <h2>{{ doc.doc_nombreremitente }}</h2>
     <p>{{ 'DNI ' + doc.doc_dniremitente if doc.doc_dniremitente else 'Sin DNI' }} · {{ doc.doc_folio }} folio{{ 's' if doc.doc_folio!=1 }}</p>
+    <hr>
+    {% if alumno %}
+      <small>Alumno vinculado</small>
+      {% if g.admin %}<a href="/alumnos/{{ alumno.id }}">{{ alumno.nombres }}</a>{% else %}<strong>{{ alumno.nombres }}</strong>{% endif %}
+      <hr>
+    {% endif %}
+    <h2>Documentos</h2>
+    {% if interno %}<p><a href="/internos/{{ interno.id }}">{{ icono('carpeta') }} {{ interno.codigo }} · Ver original</a></p>{% endif %}
+    {% for a in archivos %}
+      <div class="archivo"><a href="/adjuntos/{{ a.id }}">{{ icono('pdf') }} {{ a.nombre }}</a><small>{{ a.usu_usuario }} · {{ a.creado|fecha }}</small></div>
+    {% endfor %}
+    {% if not archivos and not interno %}<p>Sin documentos adjuntos.</p>{% endif %}
+    {% if g.edita and doc.doc_estatus!='Atendido' and historial %}
+    <form method="post" enctype="multipart/form-data">
+      {{ token() }}
+      <input type="hidden" name="version" value="{{ historial[0].movimiento_id }}">
+      <label>Nuevo PDF (hasta 5 MB)<input type="file" name="pdf" required accept="application/pdf,.pdf"></label>
+      <button class="secundario" name="accion" value="adjuntar">Adjuntar PDF</button>
+    </form>
+    {% endif %}
     <hr>
     <h2>Historial de movimientos</h2>
     <ol>
       {% for m in historial %}
       <li>
         <strong>{{ m.origen }}{% if m.origen!=m.destino %} → {{ m.destino }}{% endif %}</strong>
-        <small>{{ m.mov_fecharegistro|fecha }} · {{ m.mov_fecharegistro[11:16] }} UTC · {{ m.usu_usuario }} · {{ m.mov_estatus }}</small>
+        <small>{{ m.mov_fecharegistro|fecha }} · {{ m.mov_fecharegistro.strftime('%H:%M') }} UTC · {{ m.usu_usuario }} · {{ m.mov_estatus }}</small>
         <p class="nota">{{ m.mov_descripcion }}</p>
       </li>
       {% endfor %}
@@ -24,9 +45,8 @@
   <section class="panel caja">
     <small>Área actual</small><h2>{{ doc.area_nombre }}</h2>
     <p>Plazo estimado · {{ vencimiento(doc) }}</p>
-    {% if doc.doc_estatus!='Atendido' and historial %}
+    {% if g.edita and doc.doc_estatus!='Atendido' and historial %}
     <hr>
-    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
     <form method="post" id="movimiento">
       {{ token() }}
       <input type="hidden" name="version" value="{{ historial[0].movimiento_id }}">

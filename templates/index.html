@@ -57,7 +57,7 @@
 {% if g.admin %}
 <dialog aria-labelledby="titulo" {% if error %}data-abrir{% endif %}>
   <div class="fila"><h2 id="titulo">Nuevo expediente</h2><button id="cancelar" aria-label="Cerrar" class="secundario">{{ icono('cerrar') }}</button></div>
-  <form method="post">
+  <form method="post" enctype="multipart/form-data">
     {{ token() }}
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
     <label>Remitente<input name="nombre" required maxlength="150" autofocus value="{{ request.form.get('nombre','') }}"></label>
@@ -69,6 +69,8 @@
     </div>
     <label>Asunto<textarea name="texto" required maxlength="255" rows="3">{{ request.form.get('texto','') }}</textarea></label>
     <label>Área de destino<select name="area" required>{% for id,nombre in areas.items() %}<option value="{{ id }}" {% if request.form.get('area')|int==id %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select></label>
+    <label>DNI del alumno vinculado (opcional)<input name="alumno_dni" pattern="[0-9]{8}" maxlength="8" inputmode="numeric" placeholder="Alumno registrado en el padrón" value="{{ request.form.get('alumno_dni','') }}"></label>
+    <label>Adjuntar PDF (opcional, hasta 5 MB)<input type="file" name="pdf" accept="application/pdf,.pdf"></label>
     <button>Registrar expediente</button>
   </form>
 </dialog>

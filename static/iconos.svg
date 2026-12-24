@@ -12,4 +12,6 @@
 <symbol id="tramite" viewBox="0 0 24 24"><path d="M4 8h16l-4-4 M20 16H4l4 4"/></symbol>
 <symbol id="listo" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M8 12l3 3 5-6"/></symbol>
 <symbol id="siguiente" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="alumno" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6M22 9v8"/></symbol>
+<symbol id="pdf" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M12 11v7m-3-3 3 3 3-3"/></symbol>
 </svg>

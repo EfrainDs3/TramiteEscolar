@@ -1,3 +1,16 @@
+const destinoInterno = document.querySelector('select[name="destino"]')
+if (destinoInterno) {
+  function actualizarCopias() {
+    for (const copia of document.querySelectorAll('input[name="copias"]')) {
+      copia.disabled = copia.value === destinoInterno.value
+      copia.parentElement.hidden = copia.disabled
+      if (copia.disabled) copia.checked = false
+    }
+  }
+  destinoInterno.addEventListener('change', actualizarCopias)
+  actualizarCopias()
+}
+
 const dialogo = document.querySelector('dialog')
 if (dialogo) {
   document.querySelector('#nuevo').addEventListener('click', () => dialogo.showModal())

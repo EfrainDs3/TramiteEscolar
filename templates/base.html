@@ -16,11 +16,13 @@
     <a class="marca" href="{{ url_for('index') }}"><img src="/static/escudo.svg" alt="" width="41" height="44">Santa Rosa</a>
     <div class="enlaces">
       <a href="/" {% if request.endpoint in ('index','expediente') %}aria-current="page"{% endif %}>{{ icono('bandeja') }} Expedientes</a>
-      {% if g.admin %}<a href="/usuarios" {% if request.endpoint == 'acceso.usuarios' %}aria-current="page"{% endif %}>{{ icono('usuarios') }} Usuarios</a>{% endif %}
+      <a href="/internos" {% if request.blueprint == 'internos' %}aria-current="page"{% endif %}>{{ icono('carpeta') }} Internos</a>
+      {% if g.admin %}<a href="/alumnos" {% if request.blueprint == 'alumnos' %}aria-current="page"{% endif %}>{{ icono('alumno') }} Alumnos</a>
+      <a href="/usuarios" {% if request.endpoint == 'acceso.usuarios' %}aria-current="page"{% endif %}>{{ icono('usuarios') }} Usuarios</a>{% endif %}
     </div>
     <div class="perfil">
       <span class="avatar">{{ g.usuario.usu_usuario[:2]|upper }}</span>
-      <span>{{ g.usuario.usu_usuario }}<small>{{ 'Administrador' if g.admin else g.usuario.area_nombre }}</small></span>
+      <span>{{ g.usuario.usu_usuario }}<small>{{ g.usuario.usu_rol }}</small></span>
       <form method="post" action="/salir">{{ token() }}<button class="salir" title="Cerrar sesión" aria-label="Cerrar sesión">{{ icono('salir') }}</button></form>
     </div>
   </nav>

@@ -1,0 +1,14 @@
+{% extends "directorio.html" %}
+{% block title %}Documentos internos{% endblock %}
+{% block descripcion %}{{ 'Emisiones de todas las áreas' if g.admin else 'Enviados, recibidos y copias de ' + g.usuario.area_nombre }}{% endblock %}
+{% block alta %}{% if g.edita %}<a class="boton" href="/internos/nuevo">{{ icono('mas') }} Emitir documento</a>{% endif %}{% endblock %}
+{% block pista %}Código, asunto, tipo o área{% endblock %}
+{% block vacio %}Aquí aparecerán los documentos de tu área.{% endblock %}
+{% block registro scoped %}
+<a href="/internos/{{ fila.id }}" class="registro">
+  <span class="simbolo">{{ icono('carpeta') }}</span>
+  <span>{{ fila.asunto }}<small>{{ fila.codigo }} · {{ fila.tipo }} · {{ fila.origen }} → {{ fila.destino }}</small></span>
+  <small>{{ fila.creado|fecha }}</small>
+  {{ icono('siguiente') }}
+</a>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block contenido %}
+<div class="cabecera">
+  <div><h1>{{ self.title() }}</h1><p>{% block descripcion %}{% endblock %}</p></div>
+  {% block alta %}{% endblock %}
+</div>
+<section class="panel bandeja">
+  <form class="filtros" role="search">
+    <label class="busqueda">{{ icono('buscar') }}<input type="search" name="q" value="{{ q }}" maxlength="120" placeholder="{% block pista %}{% endblock %}" aria-label="Buscar"></label>
+    <button class="secundario">Buscar</button>
+    {% if q %}<a href="{{ request.path }}">Limpiar</a>{% endif %}
+  </form>
+  {% for fila in filas %}
+    {% block registro scoped %}{% endblock %}
+  {% else %}
+    <div class="centro caja">{{ icono('bandeja') }}
+      <h2>{{ 'Sin resultados' if q else 'Aún no hay registros' }}</h2>
+      <p>{{ 'Prueba con otra búsqueda.' if q else self.vacio() }}</p>
+    </div>
+  {% endfor %}
+  <div class="paginacion">
+    <span>{{ total }} registro{{ 's' if total!=1 }}{% if paginas>1 %} · Página {{ pagina }} de {{ paginas }}{% endif %}</span>
+    {% if pagina>1 %}<a href="{{ url_for(request.endpoint,q=q,pagina=pagina-1) }}">Anterior</a>{% endif %}
+    {% if pagina<paginas %}<a href="{{ url_for(request.endpoint,q=q,pagina=pagina+1) }}">Siguiente</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

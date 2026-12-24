@@ -1,0 +1,14 @@
+{% extends "directorio.html" %}
+{% block title %}Alumnos{% endblock %}
+{% block descripcion %}Padrón de estudiantes y expedientes vinculados{% endblock %}
+{% block alta %}<a class="boton" href="/alumnos/nuevo">{{ icono('mas') }} Nuevo alumno</a>{% endblock %}
+{% block pista %}Nombre, apellidos o DNI{% endblock %}
+{% block vacio %}Registra un alumno para vincularlo a sus trámites.{% endblock %}
+{% block registro scoped %}
+<a href="/alumnos/{{ fila.id }}" class="registro">
+  <span class="simbolo">{{ icono('alumno') }}</span>
+  <span>{{ fila.apellido_paterno }} {{ fila.apellido_materno or '' }}, {{ fila.nombre }}<small>DNI {{ fila.dni }}</small></span>
+  <span class="estado {{ 'tipo3' if fila.activo else 'tipo0' }}">{{ 'Activo' if fila.activo else 'Archivado' }}</span>
+  {{ icono('siguiente') }}
+</a>
+{% endblock %}

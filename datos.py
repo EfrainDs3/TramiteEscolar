@@ -1,33 +1,55 @@
-"""Persistencia de expedientes y preparación de la base local."""
-import sqlite3
-import unicodedata
-from datetime import date, timedelta
+"""Persistencia de expedientes en PostgreSQL."""
+from datetime import timedelta
 from pathlib import Path
 
+import psycopg
 from flask import current_app, g, request
+from psycopg import sql
+from psycopg.rows import dict_row, tuple_row
+
+RAIZ = Path(__file__).resolve().parent
 
 
-def normalizar(texto):
-    return "".join(c for c in unicodedata.normalize("NFD", texto.casefold())
-                   if not unicodedata.combining(c))
+# Orden de carga según las claves foráneas.
+TABLAS = (
+    "empresa", "sede", "area", "area_sigla", "empleado", "usuario", "alumnos",
+    "tipo_documento", "tipo_documento_plazo", "documento", "movimiento",
+    "auditoria", "documento_interno", "documento_interno_destino",
+)
 
 
-def plazo(fecha, dias):
-    inicio = date.fromisoformat(fecha[:10])
-    if inicio.weekday() >= 5:
-        inicio -= timedelta(days=inicio.weekday() - 4)
-    semanas, resto = divmod(dias, 5)
-    return inicio + timedelta(days=7 * semanas + resto + (2 if inicio.weekday() + resto >= 5 else 0))
+def abrir(esquema="escolar", *, row_factory=dict_row, autocommit=False):
+    clave = (RAIZ / ".secrets" / "app_password").read_text(encoding="ascii").strip()
+    db = psycopg.connect(
+        host="127.0.0.1", port=55432, dbname="tramites", user="escolar",
+        password=clave, connect_timeout=5, row_factory=row_factory,
+        options="-c timezone=UTC -c lock_timeout=5000 -c statement_timeout=30000",
+        autocommit=True,
+    )
+    db.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(esquema)))
+    db.autocommit = autocommit
+    return db
 
 
 def conectar():
     if "db" not in g:
-        g.db = sqlite3.connect(current_app.config["DB"])
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys=ON")
-        g.db.create_function("normalizar", 1, normalizar, deterministic=True)
-        g.db.create_function("plazo", 2, lambda f, d: plazo(f, d).isoformat(), deterministic=True)
+        g.db = abrir(current_app.config["ESQUEMA"])
     return g.db
+
+
+def pares(consulta, params=()):
+    with conectar().cursor(row_factory=tuple_row) as cursor:
+        return dict(cursor.execute(consulta, params))
+
+
+def plazo(fecha, dias):
+    if not dias:
+        return None
+    inicio = fecha.date()
+    if inicio.weekday() >= 5:
+        inicio -= timedelta(days=inicio.weekday() - 4)
+    semanas, resto = divmod(dias, 5)
+    return inicio + timedelta(days=7 * semanas + resto + (2 if inicio.weekday() + resto >= 5 else 0))
 
 
 def desconectar(error):
@@ -38,58 +60,60 @@ def desconectar(error):
 
 def mover(codigo, origen, destino, estado, nota, actor):
     db = conectar()
-    db.execute("""UPDATE documento SET area_id=?, area_destino=?, doc_estatus=?
-                  WHERE documento_id=?""", (destino, destino, estado, codigo))
+    db.execute("""UPDATE documento SET area_id=%s, area_destino=%s, doc_estatus=%s
+                  WHERE documento_id=%s""", (destino, destino, estado, codigo))
     db.execute("""INSERT INTO movimiento(documento_id,area_origen_id,areadestino_id,
-                  mov_descripcion,mov_estatus,usuario_id) VALUES (?,?,?,?,?,?)""",
+                  mov_descripcion,mov_estatus,usuario_id) VALUES (%s,%s,%s,%s,%s,%s)""",
                (codigo, origen, destino, nota, estado, actor["usu_id"]))
+    auditar(actor, estado, nota, codigo)
+
+
+def auditar(actor, estado, nota, codigo=None):
+    db = conectar()
     db.execute("""INSERT INTO auditoria(usuario_id,usuario,accion,detalle,documento_id,ip,navegador)
-                  VALUES (?,?,?,?,?,?,?)""",
+                  VALUES (%s,%s,%s,%s,%s,%s,%s)""",
                (actor["usu_id"], actor["usu_usuario"], estado, nota, codigo,
                 request.remote_addr, str(request.user_agent)[:120]))
 
 
-def registrar(asunto, nombre, tipo, area, dni, folios, numero, actor):
+def registrar(asunto, nombre, tipo, area, dni, folios, numero, actor, *, alumno=None, interno=False):
     db = conectar()
-    secuencia, anio = db.execute(
-        "SELECT coalesce(max(doc_correlativo),0)+1, strftime('%Y','now') FROM documento"
-    ).fetchone()
-    codigo = f"{anio}{secuencia:08d}"
+    fila = db.execute("""
+        SELECT nextval(pg_get_serial_sequence('documento','doc_correlativo')) AS correlativo,
+               extract(year FROM current_date)::int AS anio
+    """).fetchone()
+    secuencia = fila["correlativo"]
+    codigo = f"{fila['anio']}{secuencia:08d}"
     db.execute("""INSERT INTO documento(documento_id,doc_correlativo,doc_asunto,doc_nombreremitente,
-                  tipodocumento_id,area_id,doc_dniremitente,doc_folio,doc_nrodocumento,sedeid,area_origen)
-                  VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                  tipodocumento_id,area_id,doc_dniremitente,doc_folio,doc_nrodocumento,sedeid,area_origen,alumno_id)
+                  VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                (codigo, secuencia, asunto, nombre, tipo, area, dni, folios, numero,
-                actor["sede_id"], actor["area_id"]))
-    mover(codigo, actor["area_id"], area, "Pendiente", "Registro en mesa de partes", actor)
+                actor["sede_id"], actor["area_id"], alumno))
+    nota = "Emisión de documento interno" if interno else "Registro en mesa de partes"
+    mover(codigo, actor["area_id"], area, "Pendiente", nota, actor)
     return secuencia, codigo
 
 
-def preparar_base():
+def preparar_base(origen=None):
     db = conectar()
-    esquema = Path(__file__).with_name("modelo.sql").read_text(encoding="utf-8")
-    with db:
-        db.execute("BEGIN IMMEDIATE")
-        tablas = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        if not tablas:
-            # executescript haría un commit implícito antes de cargar los ejemplos.
-            sentencia = ""
-            for linea in esquema.splitlines(keepends=True):
-                sentencia += linea
-                if sqlite3.complete_statement(sentencia):
-                    db.execute(sentencia)
-                    sentencia = ""
-            if sentencia.strip():
-                raise ValueError("Sentencia incompleta en modelo.sql")
-        elif not {"documento", "usuario", "area", "empresa"}.issubset(tablas):
-            raise RuntimeError("Esquema incompleto. Revisa la base antes de iniciar.")
-        sql = db.execute("SELECT sql FROM sqlite_master WHERE name='documento'").fetchone()[0]
-        if "En trámite" not in sql:
-            raise RuntimeError("Esquema incompatible. Conserva una copia y revisa la sección de recuperación del README.")
-        if db.execute("SELECT 1 FROM empresa LIMIT 1").fetchone():
-            return
-        if db.execute("SELECT 1 FROM documento UNION ALL SELECT 1 FROM usuario LIMIT 1").fetchone():
-            raise RuntimeError("Falta la institución en una base con datos. Revisa la configuración.")
-        cargar_ejemplos(db)
+    with db.transaction():
+        db.execute("SELECT pg_advisory_xact_lock(310082)")
+        tablas = {r["table_name"] for r in db.execute("""
+            SELECT table_name FROM information_schema.tables
+            WHERE table_schema=current_schema() AND table_type='BASE TABLE'
+        """)}
+        if tablas:
+            faltantes = set(TABLAS) - tablas
+            if faltantes:
+                raise RuntimeError(f"Esquema incompleto. Faltan las tablas {sorted(faltantes)}.")
+        else:
+            db.execute((RAIZ / "modelo.sql").read_text(encoding="utf-8"))
+            if origen is None:
+                cargar_ejemplos(db)
+            else:
+                from migrar import importar_sqlite
+                importar_sqlite(db, origen)
+        db.execute((RAIZ / "ampliacion.sql").read_text(encoding="utf-8"))
 
 
 def cargar_ejemplos(db):

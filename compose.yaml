@@ -1,0 +1,32 @@
+name: tramiteescolar
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tramites
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      TZ: UTC
+    secrets:
+      - postgres_password
+      - app_password
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - datos:/var/lib/postgresql/data
+      - ./docker-init.sql:/docker-entrypoint-initdb.d/10-usuario.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "tramites"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  datos:
+
+secrets:
+  postgres_password:
+    file: .secrets/postgres_password
+  app_password:
+    file: .secrets/app_password
